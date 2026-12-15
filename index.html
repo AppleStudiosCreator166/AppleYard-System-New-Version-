@@ -462,6 +462,17 @@
   // Быстрый вход (Google / GitHub / Яндекс)
   async function oauthLogin(provider) {
     try {
+      const { error } = await getSb().auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.href }
+      });
+      if (error) alert('Ошибка: ' + error.message);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+    try {
       const { error } = await getSb().auth.signInWithOAuth({ provider });
       if (error) alert('Включите провайдер ' + provider + ' в Supabase -> Authentication -> Providers.');
     } catch (err) {
