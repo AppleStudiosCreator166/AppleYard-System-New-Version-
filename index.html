@@ -363,10 +363,9 @@
   async function loadUsers() {
     const tbody = document.getElementById('usersTableBody');
     try {
-      const { data, error } = await getSb()
-        .from('users_account')
-        .select('*')
-        .order('created_at', { ascending: false });
+     const { data, error } = await getSb()
+  .from('users_account')
+  .select('*');
 
       if (error) throw error;
 
