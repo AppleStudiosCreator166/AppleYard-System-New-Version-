@@ -342,13 +342,21 @@
   </section>
 </div>
 <script>
-  // Подключаем библиотеку Supabase безопасно
   const sbScript = document.createElement('script');
   sbScript.src = 'https://' + 'unpkg.com' + '/@supabase/' + 'supabase-js@2';
-  sbScript.onload = () => loadUsers(); // Загружаем список участников сразу после загрузки библиотеки
+  sbScript.onload = async () => {
+    loadUsers();
+    try {
+      const { data: { user } } = await getSb().auth.getUser();
+      if (user) {
+        const loginStatus = document.getElementById('loginStatus');
+        loginStatus.style.color = '#4ade80';
+        loginStatus.textContent = 'Вы вошли через GitHub: ' + (user.user_metadata.user_name || user.email);
+      }
+    } catch (e) { console.error(e); }
+  };
   document.head.appendChild(sbScript);
 
-  // Ваши ключи и адреса
   const SUPABASE_URL = 'https://' + 'ghgaztdgyuieecbuqtty' + '.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_o2eHJmZEAOjWDqdVsHRm2g_BohINmY9';
   const WEB3FORMS_URL = 'https://' + 'api.' + 'web3forms.com' + '/submit';
@@ -359,21 +367,15 @@
     return window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   };
 
-  // Загрузка и отображение списка аккаунтов в таблице хранения
   async function loadUsers() {
     const tbody = document.getElementById('usersTableBody');
     try {
-     const { data, error } = await getSb()
-  .from('users_account')
-  .select('*');
-
+      const { data, error } = await getSb().from('users_account').select('*');
       if (error) throw error;
-
       if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Пока нет зарегистрированных аккаунтов.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Пока нет аккаунтов.</td></tr>';
         return;
       }
-
       tbody.innerHTML = data.map(u => `
         <tr>
           <td><strong style="color: var(--gold-soft);">${u.username || ''}</strong></td>
@@ -384,11 +386,10 @@
         </tr>
       `).join('');
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" style="color: #f87171;">Ошибка загрузки: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color: #f87171;">Ошибка: ${err.message}</td></tr>`;
     }
   }
 
-  // Регистрация нового аккаунта
   document.getElementById('registerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const status = document.getElementById('regStatus');
@@ -420,14 +421,13 @@
       status.style.color = '#4ade80';
       status.textContent = 'Аккаунт успешно создан и добавлен в хранилище!';
       e.target.reset();
-      loadUsers(); // Сразу обновляем таблицу на экране
+      loadUsers();
     } catch (err) {
       status.style.color = '#f87171';
       status.textContent = 'Ошибка: ' + err.message;
     }
   });
 
-  // Вход в систему
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const status = document.getElementById('loginStatus');
@@ -445,7 +445,6 @@
         .eq('username', username);
 
       if (error) throw error;
-
       if (data && data.length > 0) {
         status.style.color = '#4ade80';
         status.textContent = 'Добро пожаловать, ' + data[0].first_name + '!';
@@ -459,22 +458,14 @@
     }
   });
 
-  // Быстрый вход (Google / GitHub / Яндекс)
   async function oauthLogin(provider) {
     try {
+      const currentPage = window.location.origin + window.location.pathname;
       const { error } = await getSb().auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.href }
+        options: { redirectTo: currentPage }
       });
       if (error) alert('Ошибка: ' + error.message);
-    } catch (err) {
-      alert(err.message);
-    }
-  }
-
-    try {
-      const { error } = await getSb().auth.signInWithOAuth({ provider });
-      if (error) alert('Включите провайдер ' + provider + ' в Supabase -> Authentication -> Providers.');
     } catch (err) {
       alert(err.message);
     }
